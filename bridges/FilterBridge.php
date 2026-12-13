@@ -84,7 +84,7 @@ class FilterBridge extends FeedExpander
         ],
     ]];
 
-    public function collectData()
+    public function collectData(): void
     {
         $url = $this->getInput('url');
         if (!Url::validate($url)) {

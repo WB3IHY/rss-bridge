@@ -38,14 +38,10 @@ class NurembergerNachrichtenBridge extends BridgeAbstract
         ],
     ]];
 
-    public function collectData()
+    public function collectData(): void
     {
         $region = $this->getInput('region');
-        if (
-            $region === 'neustadt-aisch-bad-windsheim' ||
-            $region === 'erlangen-hoechstadt' ||
-            $region === ''
-        ) {
+        if (!in_array($region, ['erlangen', 'fuerth', 'nuernberg'], true)) {
             $region = 'region/' . $region;
         }
         $url = self::URI . '/' . $region;
@@ -54,7 +50,7 @@ class NurembergerNachrichtenBridge extends BridgeAbstract
         $this->handleNewsblock($listSite);
     }
 
-    private function handleNewsblock($listSite)
+    private function handleNewsblock($listSite): void
     {
         $main = $listSite->find('main', 0);
         foreach ($main->find('article') as $article) {
@@ -78,7 +74,7 @@ class NurembergerNachrichtenBridge extends BridgeAbstract
         }
     }
 
-    private function parseArticle($article, $link)
+    private function parseArticle($article, $link): array
     {
         $item = [];
         defaultLinkTo($article, self::URI);
@@ -127,8 +123,7 @@ class NurembergerNachrichtenBridge extends BridgeAbstract
         }
         $teaser = $teaser->plaintext;
         $teaser = preg_replace('/[ ]{2,}/', ' ', $teaser);
-        $teaser = '<p class="article__teaser">' . $teaser . '</p>';
-        return $teaser;
+        return '<p class="article__teaser">' . $teaser . '</p>';
     }
 
     private function getUseFullContent($rawContent)

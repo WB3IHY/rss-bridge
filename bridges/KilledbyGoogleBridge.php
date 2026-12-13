@@ -10,9 +10,9 @@ class KilledbyGoogleBridge extends BridgeAbstract
 
     const CACHE_TIMEOUT = 3600;
 
-    public function collectData()
+    public function collectData(): void
     {
-        $json = getContents(self::URI . '/graveyard.json');
+        $json = getContents(self::URI . '/api/graveyard');
 
         $this->handleJson($json);
         $this->orderItems();
@@ -22,7 +22,7 @@ class KilledbyGoogleBridge extends BridgeAbstract
     /**
      * Handle JSON
      */
-    private function handleJson($json)
+    private function handleJson($json): void
     {
         $graveyard = json_decode($json, true);
 
@@ -58,7 +58,7 @@ EOD;
     /**
      * Order items by timestamp
      */
-    private function orderItems()
+    private function orderItems(): void
     {
         $sort = [];
 
@@ -73,7 +73,7 @@ EOD;
     /**
      * Limit items to 15
      */
-    private function limitItems()
+    private function limitItems(): void
     {
         $this->items = array_slice($this->items, 0, 15);
     }

@@ -43,7 +43,7 @@ class TelegramBridge extends BridgeAbstract
 
     private const BACKGROUND_IMAGE_REGEX = "/background-image:url\('(.*)'\)/";
 
-    public function collectData()
+    public function collectData(): void
     {
         $pages = 0;
         $url = 'https://t.me/s/' . $this->normalizeUsername();
@@ -119,12 +119,6 @@ class TelegramBridge extends BridgeAbstract
     {
         $message = '';
 
-        $notSupported = $messageDiv->find('div.message_media_not_supported_wrap', 0);
-        if ($notSupported) {
-            // For unknown reasons, the telegram preview page omits the content of this post
-            $message = (string) $notSupported->innertext;
-        }
-
         if ($messageDiv->find('div.tgme_widget_message_forwarded_from', 0)) {
             $message .= $messageDiv->find('div.tgme_widget_message_forwarded_from', 0)->innertext . '<br><br>';
         }
@@ -132,6 +126,9 @@ class TelegramBridge extends BridgeAbstract
         if ($messageDiv->find('a.tgme_widget_message_reply', 0)) {
             $message .= $this->processReply($messageDiv);
         }
+
+        // The forwarded-from header and the reply quote are not content of this post
+        $headerLength = strlen($message);
 
         if ($messageDiv->find('div.tgme_widget_message_sticker_wrap', 0)) {
             $message .= $this->processSticker($messageDiv);
@@ -173,6 +170,12 @@ class TelegramBridge extends BridgeAbstract
             $message .= $this->processLocation($messageDiv);
         }
 
+        $notSupported = $messageDiv->find('div.message_media_not_supported_wrap', 0);
+        if ($notSupported && strlen($message) === $headerLength) {
+            // For unknown reasons, the telegram preview page omits the content of this post
+            $message .= (string) $notSupported->innertext;
+        }
+
         return $message;
     }
 
@@ -201,7 +204,7 @@ class TelegramBridge extends BridgeAbstract
         return parent::getIcon();
     }
 
-    private function processReply($messageDiv)
+    private function processReply($messageDiv): string
     {
         $reply = $messageDiv->find('a.tgme_widget_message_reply', 0);
         $author = $reply->find('span.tgme_widget_message_author_name', 0)->plaintext;
@@ -250,7 +253,7 @@ EOD;
         return '';
     }
 
-    private function processPoll($messageDiv)
+    private function processPoll($messageDiv): string
     {
         $poll = $messageDiv->find('div.tgme_widget_message_poll', 0);
 
@@ -274,7 +277,7 @@ EOD;
 EOD;
     }
 
-    private function processLinkPreview($messageDiv)
+    private function processLinkPreview($messageDiv): string
     {
         $image = '';
         $title = '';
@@ -312,7 +315,7 @@ EOD;
 EOD;
     }
 
-    private function processVideo($messageDiv)
+    private function processVideo($messageDiv): string
     {
         if (!$this->itemTitle) {
             $this->itemTitle = '@' . $this->normalizeUsername() . ' posted a video';
@@ -357,7 +360,7 @@ EOD;
         return $photos;
     }
 
-    private function processNotSupported($messageDiv)
+    private function processNotSupported($messageDiv): string
     {
         if (!$this->itemTitle) {
             $this->itemTitle = '@' . $this->normalizeUsername() . ' posted a video';
@@ -398,7 +401,7 @@ EOD;
         return $attachments;
     }
 
-    private function processLocation($messageDiv)
+    private function processLocation($messageDiv): string
     {
         if (!$this->itemTitle) {
             $this->itemTitle = '@' . $this->normalizeUsername() . ' posted a location';

@@ -128,9 +128,9 @@ class NineGagBridge extends BridgeAbstract
     const MIN_NBR_PAGE = 1;
     const MAX_NBR_PAGE = 6;
 
-    protected $p = null;
+    protected $p;
 
-    public function collectData()
+    public function collectData(): void
     {
         $url = sprintf(
             '%sv1/group-posts/group/%s/type/%s?',
@@ -171,7 +171,9 @@ class NineGagBridge extends BridgeAbstract
                 $item['title'] = $post['title'];
                 $item['content'] = self::getContent($post);
                 $item['categories'] = self::getCategories($post);
-                $item['timestamp'] = self::getTimestamp($post);
+
+                // TODO: Add timestamp
+                // $item['timestamp'] =
 
                 $this->items[] = $item;
             }
@@ -309,13 +311,12 @@ class NineGagBridge extends BridgeAbstract
         }
 
         $content = join('</div><div>', $contents);
-        $content = sprintf(
+
+        return sprintf(
             '<%1$s>%2$s</%1$s>',
             'div',
             $content
         );
-
-        return $content;
     }
 
     protected static function getRichText($text = '')
@@ -357,15 +358,5 @@ class NineGagBridge extends BridgeAbstract
         }
 
         return $postSections;
-    }
-
-    protected static function getTimestamp($post)
-    {
-        $url = $post['images']['image460']['url'];
-        $headers = get_headers($url, true);
-        $date = $headers['Date'];
-        $time = strtotime($date);
-
-        return $time;
     }
 }

@@ -34,7 +34,7 @@ class GoogleSearchBridge extends BridgeAbstract
         ],
     ]];
 
-    public function collectData()
+    public function collectData(): void
     {
         // todo: wrap this in try..catch because 429 too many requests happens a lot
         // As of 2026-07, Google serves a JS-required interstitial to non-browser
@@ -88,9 +88,7 @@ class GoogleSearchBridge extends BridgeAbstract
             $this->items[] = $item;
         }
         // Sort by descending date
-        usort($this->items, function ($a, $b) {
-            return $b['timestamp'] <=> $a['timestamp'];
-        });
+        usort($this->items, fn($a, $b): int => $b['timestamp'] <=> $a['timestamp']);
     }
 
     public function getURI()

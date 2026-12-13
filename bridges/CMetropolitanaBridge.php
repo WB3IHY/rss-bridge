@@ -9,9 +9,9 @@ class CMetropolitanaBridge extends BridgeAbstract
     const DESCRIPTION = 'CMetropolitana | Alertas';
     const MAINTAINER = 'FJSFerreira';
 
-    public function collectData()
+    public function collectData(): void
     {
-        $json = getContents('https://go.tmlmobilidade.pt/hub/api/v1/alerts');
+        $json = getContents('https://go.tmlmobilidade.pt/hub/api/v1/LA3SO/alerts');
 
         $data = Json::decode($json);
 

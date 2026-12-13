@@ -56,16 +56,15 @@ class BlizzardNewsBridge extends BridgeAbstract
 
     /**
      * Source Web page URL (should provide either HTML or XML content)
-     * @return string
      */
     private function getSourceUrl(): string
     {
         $locale = $this->getInput('locale');
         $baseUrl = 'https://news.blizzard.com/' . $locale . self::API_PATH;
-        return $baseUrl .= implode('&', array_map(fn($id) => 'feedCxpProductIds[]=' . $id, self::PRODUCT_IDS));
+        return $baseUrl .= implode('&', array_map(fn($id): string => 'feedCxpProductIds[]=' . $id, self::PRODUCT_IDS));
     }
 
-    public function collectData()
+    public function collectData(): void
     {
         $feedContent = json_decode(getContents($this->getSourceUrl()), true);
 
@@ -79,7 +78,8 @@ class BlizzardNewsBridge extends BridgeAbstract
             $item['uri'] = $properties['newsUrl'];
             $item['author'] = $this->filterChars($properties['author']);
             $item['timestamp'] = strtotime($properties['lastUpdated']);
-            $item['enclosures'] = [$properties['staticAsset']['imageUrl']];
+            // The API returns protocol-relative image URLs (//host/path), which FeedItem discards as invalid
+            $item['enclosures'] = [urljoin(self::URI, $properties['staticAsset']['imageUrl'])];
             $item['categories'] = [$this->filterChars($properties['cxpProduct']['title'])];
 
             $this->items[] = $item;
@@ -91,7 +91,7 @@ class BlizzardNewsBridge extends BridgeAbstract
         return htmlspecialchars($content, ENT_XML1);
     }
 
-    public function getIcon()
+    public function getIcon(): string
     {
         return <<<icon
 https://dfbmfbnnydoln.cloudfront.net/production/images/favicons/favicon.ba01bb119359d74970b02902472fd82e96b5aba7.ico

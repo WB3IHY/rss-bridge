@@ -15,11 +15,13 @@ class SubstackProfileBridge extends BridgeAbstract
 
     private $name;
     private $icon;
-    public function collectData()
+    public function collectData(): void
     {
         $html = getSimpleHTMLDOMCached($this->getURI());
-        preg_match('/<script>window\._preloads\s*= JSON\.parse\("(.+?)"\)\s*<\/script>/', $html, $preg);
-        $json = stripcslashes($preg[1]);
+        if (preg_match('/<script [^>]*id="preloads-json"[^>]*>(.+?)<\/script>/', $html, $preg) !== 1) {
+            throwServerException('Site structure has changed, please review');
+        }
+        $json = $preg[1];
         $profile = json_decode($json, true)['profile'];
 
         $this->name = $profile['name'];
@@ -32,7 +34,7 @@ class SubstackProfileBridge extends BridgeAbstract
         }
     }
 
-    private function processAttachment(array $element)
+    private function processAttachment(array $element): array
     {
         $item = [];
         switch ($element['type']) {
@@ -193,10 +195,7 @@ class SubstackProfileBridge extends BridgeAbstract
 
     public function getIcon()
     {
-        if (isset($this->icon)) {
-            return $this->icon;
-        }
-        return parent::getIcon();
+        return $this->icon ?? parent::getIcon();
     }
 
     public function getURI()

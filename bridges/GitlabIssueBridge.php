@@ -100,7 +100,7 @@ class GitlabIssueBridge extends BridgeAbstract
         return 'https://' . $this->getInput('h') . '/favicon.ico';
     }
 
-    public function collectData()
+    public function collectData(): void
     {
         switch ($this->queriedContext) {
             case 'Issue comments':
@@ -166,12 +166,11 @@ class GitlabIssueBridge extends BridgeAbstract
         }
     }
 
-    private function parseIssueDescription()
+    private function parseIssueDescription(): array
     {
         $description_uri = $this->getURI() . '.json';
         $description = getContents($description_uri);
         $description = json_decode($description, false);
-        $description_html = getSimpleHtmlDomCached($this->getURI());
 
         $item = [];
         $item['uri'] = $this->getURI();
@@ -179,18 +178,13 @@ class GitlabIssueBridge extends BridgeAbstract
 
         $item['timestamp'] = $description->created_at ?? $description->updated_at;
 
-        $author = $this->parseAuthor($description_html);
-        if ($author) {
-            $item['author'] = $author;
-        }
-
         $item['title'] = $description->title;
         $item['content'] = markdownToHtml($description->description);
 
         return $item;
     }
 
-    private function parseMergeRequestDescription()
+    private function parseMergeRequestDescription(): array
     {
         $description_uri = $this->getURI() . '/cached_widget.json';
         $description = getContents($description_uri);

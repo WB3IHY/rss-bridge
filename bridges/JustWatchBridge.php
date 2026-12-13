@@ -3,7 +3,7 @@
 class JustWatchBridge extends BridgeAbstract
 {
     const NAME = 'JustWatch';
-    const URI = 'https://justwatch.com';
+    const URI = 'https://www.justwatch.com';
     const DESCRIPTION = 'Returns latest releases on Streaming Platforms.';
     const MAINTAINER = 'Bocki';
     const CACHE_TIMEOUT = 3600;
@@ -153,7 +153,7 @@ class JustWatchBridge extends BridgeAbstract
         ]
     ];
 
-    public function collectData()
+    public function collectData(): void
     {
         $basehtml = getSimpleHTMLDOM($this->getURI());
         $basehtml = defaultLinkTo($basehtml, self::URI);
@@ -218,7 +218,7 @@ class JustWatchBridge extends BridgeAbstract
         return parent::getName();
     }
 
-    public function getIcon()
+    public function getIcon(): string
     {
         return 'https://www.justwatch.com/appassets/favicon.ico';
     }

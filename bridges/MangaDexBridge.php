@@ -21,6 +21,12 @@ class MangaDexBridge extends BridgeAbstract
                 'exampleValue' => 'en,jp',
                 'required' => false
             ],
+            'contentRating' => [
+                'name' => 'Content Ratings (default=safe,suggestive,erotica)',
+                'title' => 'comma-separated: safe, suggestive, erotica, pornographic',
+                'exampleValue' => 'safe,suggestive,erotica',
+                'required' => false
+            ],
             'images' => [
                 'name' => 'Fetch chapter page images',
                 'type' => 'list',
@@ -80,6 +86,21 @@ class MangaDexBridge extends BridgeAbstract
         // https://api.mangadex.org/docs/get-covers/
     ];
 
+    // MangaDex asked us to identify as a bot rather than imitate a browser (#5175)
+    private const HEADERS = [
+        'User-Agent: rss-bridge bot (https://github.com/RSS-Bridge/rss-bridge)',
+        // Empty values make curl drop curl-impersonate's browser-only headers
+        'Sec-Ch-Ua:',
+        'Sec-Ch-Ua-Mobile:',
+        'Sec-Ch-Ua-Platform:',
+        'Sec-Fetch-Dest:',
+        'Sec-Fetch-Mode:',
+        'Sec-Fetch-Site:',
+        'Sec-Fetch-User:',
+        'Upgrade-Insecure-Requests:',
+        'Priority:',
+    ];
+
     const TITLE_REGEX = '#title/(?<uuid>[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})#';
 
     protected $feedName = '';
@@ -103,6 +124,9 @@ class MangaDexBridge extends BridgeAbstract
         $array_params = [];
         if (!empty($this->getInput('lang'))) {
             $array_params['translatedLanguage[]'] = explode(',', $this->getInput('lang'));
+        }
+        if (!empty($this->getInput('contentRating'))) {
+            $array_params['contentRating[]'] = explode(',', $this->getInput('contentRating'));
         }
 
         switch ($this->queriedContext) {
@@ -133,9 +157,7 @@ class MangaDexBridge extends BridgeAbstract
         }
 
         // Remove null keys
-        $params = array_filter($params, function ($v) {
-            return !empty($v);
-        });
+        $params = array_filter($params, fn($v): bool => !empty($v));
 
         $uri .= '?' . http_build_query($params);
 
@@ -170,12 +192,12 @@ class MangaDexBridge extends BridgeAbstract
         }
     }
 
-    public function collectData()
+    public function collectData(): void
     {
         $api_uri = $this->getAPI();
-        $header = [
+        $header = array_merge(self::HEADERS, [
             'Content-Type: application/json'
-        ];
+        ]);
         $content = json_decode(getContents($api_uri, $header), true);
         if ($content['result'] == 'ok') {
             $content = $content['data'];
@@ -185,8 +207,6 @@ class MangaDexBridge extends BridgeAbstract
 
         switch ($this->queriedContext) {
             case 'Title Chapters':
-                $this->getChapters($content);
-                break;
             case 'Search Chapters':
                 $this->getChapters($content);
                 break;
@@ -195,7 +215,7 @@ class MangaDexBridge extends BridgeAbstract
         }
     }
 
-    protected function getChapters($content)
+    protected function getChapters($content): void
     {
         foreach ($content as $chapter) {
             $item = [];
@@ -254,7 +274,9 @@ class MangaDexBridge extends BridgeAbstract
             // Fetch chapter page images if desired and add to content
             if ($this->getInput('images') !== 'no') {
                 $api_uri = self::API_ROOT . 'at-home/server/' . $item['uid'];
-                $header = [ 'Content-Type: application/json' ];
+                $header = array_merge(self::HEADERS, [
+                    'Content-Type: application/json'
+                ]);
                 $pages = json_decode(getContents($api_uri, $header), true);
                 if ($pages['result'] != 'ok') {
                     throwServerException('Could not retrieve API results');
